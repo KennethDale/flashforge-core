@@ -17,7 +17,7 @@ The wire protocol is documented in [docs/protocol.md](docs/protocol.md).
 ## Install
 
 ```sh
-pip install "flashforge-core @ git+https://github.com/KennethDale/flashforge-core.git@v0.1.0"
+pip install "flashforge-core @ git+https://github.com/KennethDale/flashforge-core.git@main"
 ```
 
 ## Development
@@ -31,6 +31,8 @@ ruff check . && ruff format --check . && pyright && pytest
 Tests run against the simulator, so no printer is needed. If you add protocol behaviour, teach the simulator
 about it and test against that.
 
-Releases are git tags (`v0.1.0`). The two projects that use this pin a tag.
+The two projects that use this track `main`, so a change here reaches them the next time they reinstall
+(`pip install --upgrade --force-reinstall flashforge-core`, or rebuild the Docker image / plugin). Keep `main`
+working: CI runs on every push. Version tags (`v0.2.0`) mark notable states but nothing pins them.
 
 MIT licensed.
