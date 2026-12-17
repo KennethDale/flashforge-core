@@ -1,9 +1,9 @@
 from typing import Any
 
-from flashforge_monitor.monitor import Monitor, phase_of
-from flashforge_monitor.printer import Printer
-from flashforge_monitor.simulator import CHECK_CODE, SERIAL, SimPrinter
-from flashforge_monitor.store import Store
+from flashforge_core.monitor import Monitor, phase_of
+from flashforge_core.printer import Printer
+from flashforge_core.simulator import CHECK_CODE, SERIAL, SimPrinter
+from flashforge_core.store import Store
 
 
 def make(sim: SimPrinter, events: list[tuple[str, str]], *, creds: bool = True, store: Store | None = None) -> Monitor:
@@ -64,7 +64,7 @@ async def test_pause_resume_cancel(sim: SimPrinter):
 async def test_commands_refused_without_credentials_or_job(sim: SimPrinter):
     import pytest
 
-    from flashforge_monitor.printer import PrinterRejected
+    from flashforge_core.printer import PrinterRejected
 
     mon = make(sim, [], creds=False)
     await mon.poll_once()

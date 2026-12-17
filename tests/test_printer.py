@@ -1,7 +1,7 @@
 import pytest
 
-from flashforge_monitor import printer as p
-from flashforge_monitor.simulator import CHECK_CODE, SERIAL, SimPrinter
+from flashforge_core import printer as p
+from flashforge_core.simulator import CHECK_CODE, SERIAL, SimPrinter
 
 REAL_M105 = "CMD M105 Received.\r\nT0:32.0/0.0 T1:0.0/0.0 B:34.0/0.0\r\nok\r\n"
 REAL_M119 = (

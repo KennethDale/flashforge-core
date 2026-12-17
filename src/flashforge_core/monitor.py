@@ -13,7 +13,7 @@ from typing import Any
 from .printer import Printer, PrinterError, PrinterRejected
 from .store import Store
 
-log = logging.getLogger("flashforge_monitor")
+log = logging.getLogger("flashforge_core")
 
 PHASES = {
     "READY": "idle",

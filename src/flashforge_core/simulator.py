@@ -1,4 +1,4 @@
-"""A simulated Adventurer 5M for tests and ``flashforge-monitor --demo``.
+"""A simulated Adventurer 5M for tests and the web app's ``--demo`` mode.
 
 Speaks the same three protocols as the real printer (TCP 8899, HTTP 8898, MJPEG camera).
 """
@@ -10,10 +10,7 @@ import base64
 import json
 import struct
 import time
-from pathlib import Path
 from typing import Any
-
-from .config import Config
 
 FRAME = base64.b64decode(
     "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxO"
@@ -278,35 +275,3 @@ class SimPrinter:
         for server in self._servers:
             server.close()
             await server.wait_closed()
-
-
-def start_demo() -> Config:
-    """Start a simulator in a background thread and return a Config that points at it."""
-    import tempfile
-    import threading
-
-    ready = threading.Event()
-    sim = SimPrinter(speed=40.0)
-    sim.start_print()
-
-    async def run() -> None:
-        await sim.start("127.0.0.1")
-        ready.set()
-        while True:
-            await asyncio.sleep(15)
-            if sim.status == "READY":
-                sim.start_print()
-
-    threading.Thread(target=lambda: asyncio.run(run()), daemon=True, name="simulator").start()
-    ready.wait(10)
-    return Config(
-        printer_host="127.0.0.1",
-        printer_name="Demo printer",
-        printer_serial=SERIAL,
-        printer_check_code=CHECK_CODE,
-        tcp_port=sim.tcp_port,
-        api_port=sim.api_port,
-        camera_port=sim.camera_port,
-        data_dir=Path(tempfile.mkdtemp(prefix="ffm-demo-")),
-        auth="none",
-    )

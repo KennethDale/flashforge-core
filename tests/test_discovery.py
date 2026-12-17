@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import struct
 
-from flashforge_monitor.discovery import discover, parse_reply
-from flashforge_monitor.simulator import SERIAL, SimPrinter
+from flashforge_core.discovery import discover, parse_reply
+from flashforge_core.simulator import SERIAL, SimPrinter
 
 
 def real_reply() -> bytes:

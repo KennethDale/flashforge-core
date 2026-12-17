@@ -1,11 +1,11 @@
-.venv/
-__pycache__/
+*.db
+*.egg-info/
 *.pyc
+.env
 .pytest_cache/
 .ruff_cache/
-dist/
+.venv/
+__pycache__/
 build/
-*.egg-info/
-.env
 data/
-*.db
+dist/
