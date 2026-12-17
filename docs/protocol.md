@@ -52,7 +52,7 @@ the printer's own readings, or (marked *inferred*) the only reading that makes s
 | `nozzleModel` | `0.4mm` | Nozzle size | `nozzle_size` |
 | `estimatedRightLen` / `estimatedRightWeight` | `0` | This job's filament (from the file's metadata; 0 when absent). Length in mm (*inferred*), weight in g | `job_filament_mm` / `job_filament_g` |
 | `remainingDiskSpace` | `5.04` | Free storage, GB | `disk_free_gb` |
-| `cumulativePrintTime` / `cumulativeFilament` | `14917` / `2179.5` | Lifetime totals: minutes and metres (*inferred*: 249 h and 2.2 km is about 25 g/h; seconds and millimetres would be 0.5 m/h) | `lifetime_minutes` / `lifetime_filament_m` |
+| `cumulativePrintTime` / `cumulativeFilament` | `14917` / `2179.5` | Lifetime totals in minutes and metres (measured: +12 and +2.0 over 12 minutes of printing) | `lifetime_minutes` / `lifetime_filament_m` |
 | `lightStatus` | `open` | Light on/off | `light` |
 | `errorCode` | `""` | Error code, empty when fine | `error` |
 | `name`, `firmwareVersion`, `macAddr`, `ipAddr`, `measure`, `location` | | Identity and build volume | `name`, `firmware`, `mac` |
