@@ -64,6 +64,20 @@ FRAME = base64.b64decode(
     "CiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//Z"
 )
 
+
+def thumbnail_bmp(size: int = 32) -> bytes:
+    """A small 24-bit BMP (the real printer sends a 512x512 one): an orange square on grey."""
+    row = bytearray()
+    for y in range(size):
+        for x in range(size):
+            inside = size // 4 <= x < 3 * size // 4 and size // 4 <= y < 3 * size // 4
+            row += bytes((47, 122, 255) if inside else (60, 60, 60))  # BGR
+    pixels = bytes(row)
+    header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
+    info = struct.pack("<IiiHHIIiiII", 40, size, size, 1, 24, 0, len(pixels), 2835, 2835, 0, 0)
+    return header + info + pixels
+
+
 SERIAL = "SNSIM000001"
 CHECK_CODE = "simcode"
 
@@ -163,6 +177,18 @@ class SimPrinter:
             "lightStatus": "open" if self.light else "close",
             "errorCode": "",
             "cameraStreamUrl": f"http://127.0.0.1:{self.camera_port}/?action=stream",
+            "chamberTemp": 0,  # no chamber sensor on the Adventurer 5M
+            "chamberTargetTemp": 0,
+            "currentPrintSpeed": 150 if self.status == "BUILDING_FROM_SD" else 0,
+            "rightFilamentType": "PLA",
+            "nozzleModel": "0.4mm",
+            "zAxisCompensation": -0.025,
+            "remainingDiskSpace": 5.04,
+            "cumulativePrintTime": 14917,
+            "cumulativeFilament": 2179.5,
+            "estimatedRightLen": 4210.0 if self.file else 0.0,
+            "estimatedRightWeight": 12.6 if self.file else 0.0,
+            "printFileThumbUrl": f"http://127.0.0.1:{self.api_port}/getThum",
         }
 
     def control(self, cmd: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -188,7 +214,16 @@ class SimPrinter:
         try:
             head = await reader.readuntil(b"\r\n\r\n")
             lines = head.decode().split("\r\n")
-            path = lines[0].split()[1]
+            method, path = lines[0].split()[:2]
+            if method == "GET" and path == "/getThum":  # the real printer serves this without credentials
+                image = thumbnail_bmp()
+                writer.write(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: image/bmp\r\nConnection: close\r\n"
+                    + f"Content-Length: {len(image)}\r\n\r\n".encode()
+                    + image
+                )
+                await writer.drain()
+                return
             length = next((int(h.split(":")[1]) for h in lines if h.lower().startswith("content-length")), 0)
             body = json.loads(await reader.readexactly(length) or b"{}")
             if body.get("serialNumber") != self.serial:

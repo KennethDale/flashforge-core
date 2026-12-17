@@ -1,3 +1,4 @@
+import httpx
 import pytest
 
 from flashforge_core import printer as p
@@ -35,6 +36,38 @@ def test_parse_detail_drops_bad_values():
         }
     )
     assert out == {"status": "BUILDING_FROM_SD", "nozzle": 200.5, "file": "b.gcode", "light": True}
+
+
+def test_parse_detail_real_adventurer_5m():
+    """Fields from a real Adventurer 5M (firmware 5.2.0), which has no chamber sensor."""
+    out = p.parse_detail(
+        {
+            "status": "printing",
+            "chamberTemp": 0,
+            "chamberTargetTemp": 0,
+            "currentPrintSpeed": 180,
+            "zAxisCompensation": -0.02500000037252903,
+            "remainingDiskSpace": 5.040126800537109,
+            "cumulativePrintTime": 14917,
+            "cumulativeFilament": 2179.5458984375,
+            "estimatedRightLen": 0.0,
+            "estimatedRightWeight": 12.5,
+            "rightFilamentType": "PETG",
+            "nozzleModel": "0.4mm",
+            "printFileThumbUrl": "http://10.16.2.110:8898/getThum",
+        }
+    )
+    assert "chamber" not in out and "job_filament_mm" not in out
+    assert out["print_speed"] == 180 and out["z_offset"] == -0.02500000037252903
+    assert out["lifetime_minutes"] == 14917 and out["lifetime_filament_m"] == 2179.5458984375
+    assert out["disk_free_gb"] == 5.040126800537109 and out["job_filament_g"] == 12.5
+    assert out["filament"] == "PETG" and out["nozzle_size"] == "0.4mm"
+    assert out["thumbnail_url"] == "http://10.16.2.110:8898/getThum"
+
+
+def test_parse_detail_keeps_a_real_chamber():
+    assert p.parse_detail({"chamberTemp": 31.5, "chamberTargetTemp": 0}) == {"chamber": 31.5}
+    assert p.parse_detail({"chamberTemp": 31.5, "chamberTargetTemp": 40}) == {"chamber": 31.5, "chamber_target": 40}
 
 
 async def test_tcp_read(sim: SimPrinter):
@@ -78,3 +111,15 @@ async def test_unreachable_printer():
 async def test_control_needs_credentials():
     with pytest.raises(p.PrinterRejected):
         await p.Printer("127.0.0.1").job("pause")
+
+
+async def test_simulator_serves_a_thumbnail(sim: SimPrinter):
+    sim.start_print()
+    client = p.Printer("127.0.0.1", SERIAL, CHECK_CODE, api_port=sim.api_port)
+    try:
+        url = (await client.read_detail())["thumbnail_url"]
+    finally:
+        await client.aclose()
+    async with httpx.AsyncClient() as http:
+        response = await http.get(url)
+    assert response.headers["content-type"] == "image/bmp" and response.content[:2] == b"BM"

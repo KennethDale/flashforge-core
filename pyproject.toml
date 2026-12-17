@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "flashforge-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Async client, polling monitor, history store, LAN discovery and simulator for the FlashForge Adventurer 5M"
 readme = "README.md"
 license = "MIT"

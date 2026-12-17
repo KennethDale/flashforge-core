@@ -136,6 +136,9 @@ def _num(value: Any) -> float | None:
     return float(value)
 
 
+INTEGER_FIELDS = {"layer", "layer_total", "fan", "chamber_fan", "speed", "print_speed", "lifetime_minutes"}
+
+
 def parse_detail(detail: dict[str, Any]) -> dict[str, Any]:
     """Map the HTTP ``/detail`` document onto our state fields. Unknown or bad values are dropped."""
     out: dict[str, Any] = {}
@@ -147,7 +150,6 @@ def parse_detail(detail: dict[str, Any]) -> dict[str, Any]:
         ("rightTargetTemp", "nozzle_target"),
         ("platTemp", "bed"),
         ("platTargetTemp", "bed_target"),
-        ("chamberTemp", "chamber"),
         ("estimatedTime", "remaining"),
         ("printDuration", "elapsed"),
         ("coolingFanSpeed", "fan"),
@@ -155,10 +157,26 @@ def parse_detail(detail: dict[str, Any]) -> dict[str, Any]:
         ("printSpeedAdjust", "speed"),
         ("printLayer", "layer"),
         ("targetPrintLayer", "layer_total"),
+        ("currentPrintSpeed", "print_speed"),
+        ("zAxisCompensation", "z_offset"),
+        ("remainingDiskSpace", "disk_free_gb"),
+        ("cumulativePrintTime", "lifetime_minutes"),
+        ("cumulativeFilament", "lifetime_filament_m"),
     ):
         value = _num(detail.get(src))
         if value is not None:
-            out[dst] = int(value) if dst in {"layer", "layer_total", "fan", "chamber_fan", "speed"} else value
+            out[dst] = int(value) if dst in INTEGER_FIELDS else value
+    # The Adventurer 5M has no chamber sensor and reports 0; a real chamber is never at 0 °C.
+    chamber, chamber_target = _num(detail.get("chamberTemp")), _num(detail.get("chamberTargetTemp"))
+    if chamber:
+        out["chamber"] = chamber
+        if chamber_target:
+            out["chamber_target"] = chamber_target
+    # This job's filament estimate, from the file's metadata. 0 when the file doesn't say.
+    for src, dst in (("estimatedRightLen", "job_filament_mm"), ("estimatedRightWeight", "job_filament_g")):
+        value = _num(detail.get(src))
+        if value:
+            out[dst] = value
     progress = _num(detail.get("printProgress"))
     if progress is not None and 0 <= progress <= 1:
         out["progress"] = round(progress * 100, 1)
@@ -170,6 +188,9 @@ def parse_detail(detail: dict[str, Any]) -> dict[str, Any]:
         ("firmwareVersion", "firmware"),
         ("cameraStreamUrl", "camera_url"),
         ("macAddr", "mac"),
+        ("rightFilamentType", "filament"),
+        ("nozzleModel", "nozzle_size"),
+        ("printFileThumbUrl", "thumbnail_url"),
     ):
         if isinstance(detail.get(src), str) and detail[src]:
             out[dst] = detail[src]

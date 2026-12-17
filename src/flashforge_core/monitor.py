@@ -182,7 +182,16 @@ class Monitor:
         }
         # Don't show a finished job's numbers once the printer is idle again.
         if phase not in ACTIVE_PHASES and phase != "done":
-            for key in ("progress", "layer", "layer_total", "remaining", "elapsed"):
+            for key in (
+                "progress",
+                "layer",
+                "layer_total",
+                "remaining",
+                "elapsed",
+                "print_speed",
+                "job_filament_mm",
+                "job_filament_g",
+            ):
                 state.pop(key, None)
         self.state = state
         if now - self._last_temp_at >= 4.5:
